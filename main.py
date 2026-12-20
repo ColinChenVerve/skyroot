@@ -1,4 +1,6 @@
 """Skyroot — run with ./play.command or .venv/bin/python main.py."""
+import asyncio
+import sys
 import os
 os.environ.setdefault('PYGAME_HIDE_SUPPORT_PROMPT', '1')
 
@@ -58,13 +60,31 @@ def new_game():
     return Game(randint(0, 2**31 - 1))
 
 
-def main():
+WEB = sys.platform == "emscripten"
+
+
+def fit_frame(screen, window):
+    frame = screen.get_rect().fit(window.get_rect())
+    frame.size = max(1, frame.width), max(1, frame.height)
+    return frame
+
+
+def cancel_attacks(combat):
+    """Discard pending inputs when a menu takes keyboard focus."""
+    combat.charging = combat.release = False
+    combat.charge = combat.shot_buffer = 0
+    combat.slashes.clear()
+
+
+async def main():
     pg.display.init()
     pg.display.set_caption('Skyroot — Cinder Peaks')
     pg.display.set_icon(pg.transform.scale_by(hero(0, 1, False), 3))
     width, height = pg.display.get_desktop_sizes()[0]
     scale = max(1, min(3, (width - 72) // WIDTH, (height - 110) // HEIGHT))
-    window = pg.display.set_mode((WIDTH * scale, HEIGHT * scale), pg.RESIZABLE)
+    if WEB:
+        scale = 1
+    window = pg.display.set_mode((WIDTH * scale, HEIGHT * scale), 0 if WEB else pg.RESIZABLE)
     field = screen = pg.Surface((WIDTH, HEIGHT))
     arena = pg.Surface((ARENA_WIDTH, ARENA_HEIGHT))
     sky = Sky()
@@ -78,17 +98,18 @@ def main():
     elapsed = 0.
     mouse_down = False
     while True:
-        elapsed += min(clock.tick(60) / 1000, .08)
-        frame = screen.get_rect().fit(window.get_rect())
+        elapsed += min(clock.tick(0 if WEB else 60) / 1000, .08)
+        frame = fit_frame(screen, window)
         for event in pg.event.get():
             if event.type == pg.QUIT:
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_q and event.mod & pg.KMOD_GUI:
                 return
+            if event.type == pg.WINDOWFOCUSLOST:
+                if menus.started and not menus.title:
+                    paused = True
             if menus.handle(event, game, frame):
                 continue
-            if event.type == pg.WINDOWFOCUSLOST:
-                paused = True
             if ((event.type == pg.KEYUP and event.key == pg.K_j) or
                     (event.type == pg.MOUSEBUTTONUP and event.button == 3)):
                 game.combat.release_blade()
@@ -170,13 +191,11 @@ def main():
         direction = int(keys[pg.K_d] or keys[pg.K_RIGHT]) - int(keys[pg.K_a] or keys[pg.K_LEFT])
         jumping = any(keys[k] for k in JUMP_KEYS)
         aim_y = vertical_aim(keys)
-        if paused or menus.title or menus.bag:
+        if paused or menus.title or menus.bag or game.menu:
             mouse_down = False
-            game.combat.charging = False
-            game.combat.charge = 0
-            game.combat.slashes.clear()
-            game.combat.shot_buffer = 0
-            elapsed = 0.
+            cancel_attacks(game.combat)
+            if paused or menus.title or menus.bag:
+                elapsed = 0.
             game.last_tap = (0, -1.)
         firing = keys[pg.K_k] or mouse_down
         while elapsed >= DT:
@@ -196,7 +215,8 @@ def main():
                 item[1] += item[3] * DT
                 item[3] += 211 * DT
                 item[4] -= DT
-            particles = [p for p in particles if p[4] > 0]
+            if particles:
+                particles = [p for p in particles if p[4] > 0]
         screen = arena if game.room and game.boss else field
         t = pg.time.get_ticks() / 1000
         if menus.title:
@@ -220,13 +240,22 @@ def main():
                 pg.transform.scale(arena, field.get_size(), field)
                 screen = field
             draw_bag(screen, game, menus.item, t)
-        window.fill('#152135')
-        pg.transform.scale(screen, frame.size, window.subsurface(frame))
+        if frame.size == window.get_size():
+            if screen.get_size() == frame.size:
+                window.blit(screen, (0, 0))
+            else:
+                pg.transform.scale(screen, frame.size, window)
+        else:
+            window.fill('#152135')
+            pg.transform.scale(screen, frame.size, window.subsurface(frame))
         pg.display.flip()
+        if WEB:
+            await asyncio.sleep(0)
 
 
 if __name__ == '__main__':
     try:
-        main()
+        asyncio.run(main())
     finally:
-        pg.quit()
+        if not WEB:
+            pg.quit()

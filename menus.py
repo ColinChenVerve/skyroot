@@ -181,6 +181,8 @@ class Menus:
         if key in (pg.K_w, pg.K_UP, pg.K_s, pg.K_DOWN):
             row = (row + (-1 if key in (pg.K_w, pg.K_UP) else 1)) % len(rows)
         elif event.type in (pg.MOUSEBUTTONDOWN, pg.MOUSEMOTION):
+            if not frame.collidepoint(event.pos):
+                return True
             x = (event.pos[0]-frame.left)*WIDTH // frame.width
             y = (event.pos[1]-frame.top)*HEIGHT // frame.height
             activate = event.type == pg.MOUSEBUTTONDOWN and event.button == 1
