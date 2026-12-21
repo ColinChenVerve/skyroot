@@ -48,6 +48,7 @@ class Combat:
         self.move = ''
         self.duration = SWING
         self.struck = set()
+        self.connected = False
         self.rise_used = False
         self.dash_window = 0.
         self.power_flash = 0.
@@ -152,6 +153,7 @@ class Combat:
                 game.vy = 290
                 game.bouncing = False
         self.struck.clear()
+        self.connected = False
         self.swing = self.duration
         return self.move
 
@@ -240,11 +242,24 @@ class Combat:
                     shot.life = 1.45
         self.shot_buffer -= dt
 
+        def block(target):
+            if not getattr(target, 'shield', False):
+                return False
+            target.shield = False
+            target.blocked_at = game.time
+            game.enemies.broken_shields.add(target.spawn_key)
+            events.append('guard')
+            return True
+
         def hit(target, damage, x, y):
             if game.difficulty == 'EASY' and not isinstance(target, Target):
                 damage *= 2
+            if getattr(target, 'barrier', 0):
+                damage = target.absorb(damage, game.time)
+                if not target.barrier:
+                    events.append('guard')
             target.hit = game.time
-            target.hp = max(0, target.hp - damage)
+            target.hp = max(0, round(target.hp - damage, 2))
             self.impacts.append((x, y, game.time, not target.hp))
             events.append('break' if not target.hp else 'hit')
 
@@ -265,7 +280,8 @@ class Combat:
                     if foe is game.boss and not getattr(foe, 'stun_immune', False):
                         foe.stagger()
                     tough = foe is game.boss or getattr(foe, 'elite', False)
-                    hit(foe,8+game.pack.weapon*2 if tough else foe.max_hp,game.x,game.y-13)
+                    if not block(foe):
+                        hit(foe,8+game.pack.weapon*2 if tough else foe.max_hp,game.x,game.y-13)
                     events.append('counter')
                     break
         if self.swing > 0 and self.move == 'super':
@@ -275,7 +291,9 @@ class Combat:
                 if not any(t is foe for t in opponents) or not self.close_enough(game,foe):
                     foe = next((t for t in opponents if self.close_enough(game,t) and
                                 (t.x-game.x)*game.facing >= -10), None)
-                if foe is not None:
+                if foe is not None and block(foe):
+                    self.struck.add(id(foe))
+                elif foe is not None:
                     # Rage attacks still take slash damage, but only a parry interrupts them.
                     armored = (foe is game.boss and game.room == 'arena' and foe.enraged
                                and foe.phase in ('rage','windup','strike','followup'))
@@ -300,8 +318,12 @@ class Combat:
                 x,y = target.closest(game.x, game.y-12) if target is game.boss else (target.x, target.y)
                 if (target.hp and id(target) not in self.struck
                         and self.in_reach(x-game.x, y-game.y+12, game.pack.weapon * 6)):
-                    if not self.struck:
+                    if block(target):
+                        self.struck.add(id(target))
+                        continue
+                    if not self.connected:
                         self.confirm_hit(target)
+                        self.connected = True
                     self.struck.add(id(target))
                     damage = game.pack.damage
                     if target is not game.boss:
@@ -320,13 +342,14 @@ class Combat:
             bolt.y += bolt.vy * dt
             bolt.life -= dt
             for target in opponents:
-                inside = (target.contains(bolt.x, bolt.y) if target is game.boss else
+                inside = (target.contains(bolt.x, bolt.y) if hasattr(target, "contains") else
                           hypot(target.x - bolt.x, target.y - bolt.y) <= (23 if bolt.kind=='crescent' else 12))
                 if target.hp and inside and id(target) not in bolt.struck:
                     bolt.struck.add(id(target))
                     # Scale ranged hits with the larger health pools of small foes.
                     damage = bolt.damage if target is game.boss else bolt.damage * 10
-                    hit(target, damage, bolt.x, bolt.y)
+                    if not block(target):
+                        hit(target, damage, bolt.x, bolt.y)
                     if target is game.boss or (not bolt.charged and bolt.kind=='bullet'):
                         bolt.life = 0
                         break

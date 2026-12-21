@@ -4,6 +4,9 @@ from random import Random
 from math import cos, sin, pi
 import pygame as pg
 import volcano
+import castle
+from keep import CASTLE
+from cinder import VOLCANO
 from pygame.draw import polygon, line, circle, rect, ellipse
 from frost import SUMMIT, WIPE
 from adventure import ARENA_WIDTH, ARENA_HEIGHT, GROUND
@@ -190,7 +193,8 @@ def weather(img,g):
     if g.wipe>0 and not g.room:
         # Keep the transition moving independently of player speed.
         x=-284+(g.wipe/WIPE-.5)*1592*g.wipe_direction
-        img.blit(volcano.foreground() if g.hot_pass else foreground(),(round(x),0))
+        scene = {CASTLE: castle.foreground, VOLCANO: volcano.foreground}.get(g.wipe_boundary, foreground)
+        img.blit(scene(),(round(x),0))
 
 
 def shard(img,x,y,vx,vy):
@@ -275,7 +279,7 @@ def mountain(island):
 
 
 @lru_cache(maxsize=12)
-def lich(facing,pose,dark=False):
+def lich(facing,pose,dark=False,mace=False):
     img=pg.Surface((74,50),pg.SRCALPHA)
     def poly(c,*pts):
         polygon(img,c,pts)
@@ -299,9 +303,10 @@ def lich(facing,pose,dark=False):
     for x in (36,43):
         rect(img,'#6dffff',(x,17,4,2))
     tip={'warn':(47,1),'rush':(72,28),'patrol':(64,12)}[pose]
-    for c,w in ((DARK,7),('#7792ec',5),('#b5ffff',2)):
-        line(img,c,(46,29),tip,w)
-    line(img,'#f3bf77',(43,23),(51,33),3)
+    if not mace:
+        for c,w in ((DARK,7),('#7792ec',5),('#b5ffff',2)):
+            line(img,c,(46,29),tip,w)
+        line(img,'#f3bf77',(43,23),(51,33),3)
     circle(img,DARK,(45,29),5)
     circle(img,'#adb5e6',(45,29),3)
     if pose=='warn':

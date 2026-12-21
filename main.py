@@ -14,6 +14,7 @@ from places import draw_location, draw_adventure_ui
 from scenery import Sky
 import winter
 import volcano
+import castle
 from adventure import ARENA_WIDTH, ARENA_HEIGHT
 from world import Game, WIDTH, HEIGHT, DT
 
@@ -60,7 +61,7 @@ def new_game():
 
 def main():
     pg.display.init()
-    pg.display.set_caption('Skyroot — Cinder Peaks')
+    pg.display.set_caption('Skyroot — Dark Castle')
     pg.display.set_icon(pg.transform.scale_by(hero(0, 1, False), 3))
     width, height = pg.display.get_desktop_sizes()[0]
     scale = max(1, min(3, (width - 72) // WIDTH, (height - 110) // HEIGHT))
@@ -103,8 +104,8 @@ def main():
                 elif not paused and not game.menu and event.button == 3:
                     game.combat.press_blade(vertical_aim(pg.key.get_pressed()))
             if event.type == pg.KEYDOWN and not getattr(event, 'repeat', False):
-                if not paused and game.menu in ('','TELEPORT') and pg.K_1 <= event.key <= pg.K_9:
-                    index = event.key-pg.K_1
+                if not paused and game.menu in ('','TELEPORT') and pg.K_0 <= event.key <= pg.K_9:
+                    index = (event.key-pg.K_1) % 10
                     if index < len(game.destinations()):
                         if not game.menu:
                             game.open_travel()
@@ -204,7 +205,8 @@ def main():
             draw_title(screen, game, sky, menus.row, menus.started, t)
         else:
             if not game.room:
-                backdrop = {'valley': sky.draw, 'snow': winter.sky, 'volcano': volcano.sky}[game.biome]
+                backdrop = {'valley': sky.draw, 'snow': winter.sky, 'volcano': volcano.sky,
+                            'castle': castle.sky}[game.biome]
                 backdrop(screen, game.camera_x, game.camera_y, game.time)
             draw_location(screen, game)
             draw_world(screen, game)

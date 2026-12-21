@@ -1,5 +1,6 @@
 """Island patrols. All positions are sprite centers in world coordinates."""
 from math import cos, sin, pi
+from keep import CASTLE, SECOND_BRIDGE, SPACING, CastleLich, ShieldLich, MaceLich, CorruptBot, Shell, BotWreck
 from cinder import FireSkeleton, FireSprite, VOLCANO
 from frost import Spitter, Yeti, Lich, DarkLich, PASS, SUMMIT
 
@@ -113,7 +114,9 @@ class Enemies:
     def __init__(self):
         self.active = {}
         self.defeated = set()
+        self.broken_shields = set()
         self.shards = []
+        self.wrecks = []
 
     def update(self, game, dt):
         nearby = {}
@@ -124,10 +127,21 @@ class Enemies:
                              for i in game.world.islands)]
         for island in game.world.islands:
             n = island.number
-            if not n or island.site not in ('', 'ridge'):
+            far_bank = island.site == 'bank' and abs(island.center) >= SECOND_BRIDGE and (
+                abs(island.center) % SPACING < SPACING//2)
+            if not n or (island.site not in ('', 'ridge') and not far_bank):
                 continue
             kinds = (Slime, Bird) if abs(n) % 4 == 1 else ((Slime,) if n % 2 == 0 else (Bird,))
-            if abs(island.center) > VOLCANO:
+            if abs(island.center) > CASTLE:
+                if far_bank:
+                    kinds = (CorruptBot,)
+                elif abs(n) % 3 == 0:
+                    continue
+                elif abs(island.center) > CASTLE + 70*16 and abs(n) % 9 in (2, 7):
+                    kinds = (MaceLich,)
+                else:
+                    kinds = (CastleLich,) if n % 2 == 0 else (ShieldLich,)
+            elif abs(island.center) > VOLCANO:
                 kinds = (FireSkeleton,) if n % 2 == 0 else (FireSprite,)
             elif abs(island.center) > PASS:
                 kinds=(Spitter,) if abs(n)%2==0 else (Yeti,)
@@ -142,12 +156,19 @@ class Enemies:
                 enemy = self.active.get(key)
                 if enemy is None:
                     enemy = kind(island)
+                    if kind is ShieldLich and key in self.broken_shields:
+                        enemy.shield = False
                     if kind is Lich and not island.site:
                         enemy.x = island.center - (island.right - island.left)//4
                 enemy.stun = max(0, enemy.stun-dt)
                 if enemy is not game.combat.trapped and enemy.stun <= 0:
                     enemy.step(game, dt)
                 nearby[key] = enemy
+        # A pursuing bot can outlive the bank that supplied its spawn key.
+        for key, bot in self.active.items():
+            if isinstance(bot, CorruptBot) and key not in nearby and abs(bot.x-game.x)<512:
+                bot.step(game, dt)
+                nearby[key] = bot
         # Track the hunter independently of its spawn island as terrain scrolls out.
         if game.pack.dragon and not game.pack.dark_lich:
             key = (0, DarkLich)
@@ -160,17 +181,27 @@ class Enemies:
                     hunter.step(game, dt)
                 nearby[key] = hunter
         self.active = nearby
+        events = ['burst' for bot in nearby.values()
+                  if isinstance(bot, CorruptBot) and bot.recoil == bot.interval and dt]
+        for wreck in self.wrecks[:]:
+            if wreck.step(game.world, dt):
+                events.append('quake')
+            if wreck.age >= wreck.duration:
+                self.wrecks.remove(wreck)
+        return events
 
     def resolve(self, game, protected):
         hurt = False
         for key, enemy in list(self.active.items()):
             if enemy.hp == 0:
                 self.defeated.add(key)
-                if isinstance(enemy, Slime):
+                if isinstance(enemy, CorruptBot):
+                    self.wrecks.append(BotWreck(enemy))
+                elif isinstance(enemy, Slime):
                     game.pack.slimes += 1
                 elif isinstance(enemy,Bird):
                     game.pack.birds += 1
-                elif isinstance(enemy, DarkLich):
+                elif type(enemy) is DarkLich:
                     game.pack.dark_lich = True
                     game.earn(35)
                     game.notify('DARK LICH DEFEATED')
@@ -184,8 +215,24 @@ class Enemies:
                 hurt = True
         for s in self.shards[:]:
             if s.touches(game):
-                self.shards.remove(s)
-                if not protected and not game.flash and not game.safe.site and game.combat.guard<=0:
-                    game.hurt()
-                    hurt=True
+                volley = None
+                if isinstance(s, Shell):
+                    if s.struck:
+                        continue
+                    s.struck = True
+                    volley = s.volley
+                else:
+                    self.shards.remove(s)
+                if protected or game.combat.guard>0 or game.hp<=0:
+                    continue
+                # Only this same volley can continue through its own hit protection.
+                if game.flash and (not volley or game.hit_volley is not volley):
+                    continue
+                if volley is not None:
+                    if not volley.connects():
+                        continue
+                elif game.safe.site:
+                    continue
+                game.hurt(volley)
+                hurt = True
         return hurt

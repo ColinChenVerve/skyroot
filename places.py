@@ -7,6 +7,7 @@ from pygame.draw import rect, line, circle, polygon, ellipse
 from interface import label, panel, key, GOLD, WHITE, DARK
 from adventure import SHOPS, DIALOGUE, STATIONS, ARENA_WIDTH, ARENA_HEIGHT, GROUND
 from frost import SUMMIT
+from keep import bridge_number
 from cinder import FORGE, VOLCANO
 from menus import draw_reward
 from knight import draw_knight
@@ -334,27 +335,27 @@ def draw_travel(img,g):
     shade = pg.Surface(img.get_size(),pg.SRCALPHA)
     shade.fill((12,17,45,158))
     img.blit(shade,(0,0))
-    panel(img,(98,25,316,238))
-    label(img,'TELEPORT',256,39,GOLD,2,True)
+    panel(img,(98,15,316,252))
+    label(img,'TELEPORT',256,28,GOLD,2,True)
     route = 'LEFT' if g.travel_side < 0 else 'RIGHT'
-    label(img,'A / D    ' + route + ' ROUTE',256,64,'#83ecff',center=True)
+    label(img,'A / D    ' + route + ' ROUTE',256,49,'#83ecff',center=True)
     stops = g.destinations()
-    first = max(0,min(g.selection - 4,len(stops)-9))
-    for j,(m,name) in enumerate(stops[first:first+9],first):
-        y = 78 + (j-first)*17
+    first = max(0,min(g.selection - 4,len(stops)-10))
+    for j,(m,name) in enumerate(stops[first:first+10],first):
+        y = 64 + (j-first)*17
         selected = j==g.selection
         rect(img,'#476181' if selected else DARK,(112,y,288,16),border_radius=3)
-        if j<9:
-            key(img,str(j+1),119,y+1)
+        if j<10:
+            key(img,str((j+1)%10),119,y+1)
         label(img,name,147,y+6,GOLD if selected else WHITE)
         label(img,f'{m}m',337,y+6,'#a8f4ff')
         if m and m*16*g.travel_side == g.checkpoint:
             polygon(img,GOLD,[(315,y+5),(325,y+8),(315,y+12)])
-    if first+9 < len(stops):
-        polygon(img,GOLD,[(248,229),(263,229),(256,234)])
+    if first+10 < len(stops):
+        polygon(img,GOLD,[(248,235),(263,235),(256,239)])
     if first:
-        polygon(img,GOLD,[(248,78),(263,78),(256,73)])
-    label(img,'W/S SELECT    E TRAVEL    ESC BACK',256,240,WHITE,center=True)
+        polygon(img,GOLD,[(248,62),(263,62),(256,58)])
+    label(img,'W/S SELECT    E TRAVEL    ESC BACK',256,246,WHITE,center=True)
 
 
 def draw_menu(img,g):
@@ -433,7 +434,11 @@ def draw_adventure_ui(img,g):
         text='A/D   WALK TO A MERCHANT OR THE BOARD'
     elif not g.room:
         here=abs(g.x)/16
-        if abs(here-FORGE//16)<40 and not g.pack.golem:
+        bridge = g.world.bridges.get(bridge_number(g.x))
+        if bridge and abs(g.x-bridge.deck.center)<320:
+            text = ('BRIDGE DOWN   DOUBLE JUMP' if bridge.state=='broken'
+                    else f'OLD BRIDGE   {abs(bridge.deck.center)//16}m')
+        elif abs(here-FORGE//16)<40 and not g.pack.golem:
             text=f'LAVA GOLEM   {FORGE//16}m'
         elif abs(here-VOLCANO//16)<40 and p.dragon and not p.dark_lich:
             text='DARK LICH   2500m'

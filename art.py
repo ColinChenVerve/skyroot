@@ -6,6 +6,8 @@ from enemies import Slime
 from frost import Spitter, Yeti, Lich, DarkLich
 import winter
 import volcano
+import castle
+from keep import ShieldLich, MaceLich, CorruptBot, Shell, bridge_number
 from cinder import FireSkeleton, FireSprite, Fireball
 from math import sin, cos
 import pygame as pg
@@ -234,7 +236,12 @@ def draw_world(screen, game):
     dx = 224 - round(game.camera_x)
     dy = 183 - round(game.camera_y)
     time = game.time
-    surface = {'valley': terrain, 'snow': winter.snow_island, 'volcano': volcano.island}[game.biome]
+    surface = {'valley': terrain, 'snow': winter.snow_island, 'volcano': volcano.island,
+               'castle': castle.island}[game.biome]
+    if game.biome == 'castle' and not game.room:
+        bridge = game.world.bridges.get(bridge_number(game.x))
+        if bridge:
+            castle.draw_bridge(screen,bridge,dx,dy)
     for island in (() if game.room else game.world.islands):
         left, top = island.left + dx, island.top + dy
         if left > W + 72 or island.right + dx < -72:
@@ -517,22 +524,29 @@ def bird_sprite(flap, facing, diving):
 
 
 def draw_enemies(screen, game, dx, dy):
+    for wreck in game.enemies.wrecks:
+        castle.draw_wreck(screen,wreck,dx,dy)
     for shot in game.enemies.shards:
-        if isinstance(shot, Fireball):
+        if isinstance(shot, Shell):
+            castle.draw_shell(screen,shot,dx,dy)
+        elif isinstance(shot, Fireball):
             volcano.fireball(screen,shot,dx,dy)
         else:
             winter.shard(screen,shot.x+dx,shot.y+dy,shot.vx,shot.vy)
     for enemy in game.enemies.active.values():
         x, y = round(enemy.x) + dx, round(enemy.y) + dy
-        if not -36 < x < screen.get_width()+36:
+        if not -72 < x < screen.get_width()+72:
             continue
-        if isinstance(enemy, FireSkeleton):
+        if isinstance(enemy, CorruptBot):
+            castle.targeting_line(screen,enemy,dx,dy)
+            sprite = castle.corrupt_bot(enemy, game.time)
+        elif isinstance(enemy, FireSkeleton):
             sprite = volcano.skeleton(enemy.facing, enemy.phase, int(game.time*9)%4)
         elif isinstance(enemy, FireSprite):
             sprite = volcano.sprite(enemy.facing, enemy.phase=='flare', int(game.time*10)%4)
         elif isinstance(enemy, Lich):
             pose = enemy.phase if enemy.phase in ('warn','rush') else 'patrol'
-            sprite = winter.lich(enemy.facing, pose, isinstance(enemy, DarkLich))
+            sprite = winter.lich(enemy.facing, pose, isinstance(enemy, DarkLich), isinstance(enemy, MaceLich))
         elif isinstance(enemy, (Spitter,Yeti)):
             spitter=isinstance(enemy,Spitter)
             pose=int(enemy.timer<.35) if spitter else (1 if enemy.phase!='walk' else 2*int(sin(game.time*6)>0))
@@ -554,7 +568,13 @@ def draw_enemies(screen, game, dx, dy):
             sprite = sprite.copy()
             sprite.fill((175, 175, 175, 0), special_flags=pg.BLEND_RGB_ADD)
         screen.blit(sprite, sprite.get_rect(center=(x,y)))
-        if isinstance(enemy, DarkLich):
+        if isinstance(enemy, MaceLich):
+            castle.draw_mace(screen,enemy,x,y)
+        if isinstance(enemy, ShieldLich):
+            castle.draw_shield(screen,enemy,x,y,game.time)
+        if isinstance(enemy, CorruptBot):
+            castle.bot_meter(screen,enemy,x,y,game.time)
+        elif type(enemy) is DarkLich:
             rect(screen, '#150f2c', (x-23, y-34, 46, 7), border_radius=2)
             width = max(1, round(42*enemy.hp/enemy.max_hp))
             rect(screen, '#cc41e8', (x-21, y-32, width, 3))

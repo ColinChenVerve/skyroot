@@ -31,7 +31,7 @@ Open **Inventory** with **Tab** or **B** during play. Combat pauses while you ch
 | Double-tap A, D, left or right | Dash in that direction |
 | E or Enter | Enter a building or portal, interact, confirm a purchase, or claim a quest |
 | T | Open instant travel. In a shop, talk to the merchant again |
-| 1 through 9 | Teleport directly to a landmark |
+| 1 through 9 and 0 | Teleport directly to a landmark |
 | H | Drink a healing potion |
 | W/S or up/down | Select a menu row or aim vertically during play |
 | Esc in a menu | Close the shop or board |
@@ -72,7 +72,7 @@ The starting island keeps its practice target. The first island on either side h
 - Green slimes walk across the grass, curl around the edges and hang beneath the ledge before climbing back up. Three standard blaster shots defeat a slime.
 - Purple birds show a yellow exclamation mark before diving. Dash through the dive or aim up with I and hold K. Two standard shots defeat a bird.
 
-You start with three hearts. Contact costs one heart and gives you a moment of protection. Losing the last heart restores full health and returns you to the active checkpoint. Before your first checkpoint you return to your last island. You keep your stars and defeated enemies stay gone until you start a new world.
+You start with three hearts. Contact costs one heart and gives you a moment of protection. Losing the last heart restores full health and returns you to the active checkpoint. Before your first checkpoint you return to your last island, except in the Dark Castle where you return to the start. You keep your stars and defeated enemies stay gone until you start a new world.
 
 ## Instant travel and checkpoints
 
@@ -89,8 +89,9 @@ Press **T**, choose a destination with **W/S**, switch between the left and righ
 | 7 | Rimewing gate at 2,000 m |
 | 8 | Cinder Peaks at 2,500 m |
 | 9 | Lava Golem at 2,900 m |
+| 0 | Approach to the Dark Castle at 3,200 m |
 
-All nine destinations are available from the start. Press **E** at a gate to enter. The active checkpoint is marked with a flag in the travel menu. Landing on a new checkpoint island restores full hearts and sets your respawn point. Checkpoints appear every 200 m in both directions. The gates at 1,000 m and 2,000 m double as checkpoints. The inn at 750 m is still open for shopping and quests. Discovered camps appear below the nine fixed shortcuts in the travel menu. Falls still return you to the last island, and arena defeats return you to the gate. Checkpoints last for the current run.
+All ten destinations are available from the start. Press **E** at a gate to enter. The active checkpoint is marked with a flag in the travel menu. Landing on a new checkpoint island restores full hearts and sets your respawn point. Checkpoints appear every 200 m through 3,000 m in both directions. The gates at 1,000 m and 2,000 m double as checkpoints. The inn at 750 m is still open for shopping and quests. Discovered camps appear below the ten fixed shortcuts in the travel menu. Falls still return you to the last island, and arena defeats return you to the gate. Checkpoints last for the current run.
 
 ## The Lantern Inn and Sunken Temple
 
@@ -137,6 +138,30 @@ Victory gives **50 gold** and **Lava Gauntlets** once per run across both routes
 
 [Watch the Lava Golem fight](LavaGolem.mp4).
 
+## Dark Castle
+
+Press **0** and walk away from the starting island. At **3,200 m**, crooked purple towers sweep across the screen and reveal the moonlit castle. The castle islands are at least 160 pixels wide, with extra room on both sides of each bridge. There are **no checkpoints** here. Losing your last heart sends you back to your active checkpoint, or to the starting island if you have none.
+
+- **Dark Liches** have 96 HP. They can leap to either neighboring island to chase you.
+- **Shield Liches** have 112 HP and can also leap. Their gold and blue shields absorb one hit. Break the shield with a shot before closing in for a sword combo.
+- **Mace Liches** have 144 HP and appear beyond 3,270 m. When the mace rises, jump or dash behind them to avoid the smash. All three castle guards take reduced damage from attacks that instantly defeat ordinary enemies.
+- Starting at **3,500 m**, a wooden bridge appears every **100 m**. Each bridge has a **40% chance** to break each time you step onto it from a bank. When the planks shake, jump within 0.65 seconds. A broken bridge stays down on that route for the rest of the run. To cross the gap, take a running jump from the edge and tap Space again near the top of your jump.
+- From **3,600 m** onward, a **600 HP Corrupt Bot** guards each far bank. It can chase you across any number of nearby castle islands, even over broken bridges. Watch for its knees to bend before takeoff.
+
+### Fighting a Corrupt Bot
+
+The cannon tracks your movement for 0.38 seconds. When the dotted line turns gold, the bot has locked its aim. Jump or dash out of the line before it fires **six piercing bolts**, spaced 0.075 seconds apart. All six hits cost **four hearts** without shields. Three hits cost two hearts. A fresh three-heart character can be defeated by four hits, so jump as the line turns gold. Each bolt matches your charged shot at 610 pixels per second. It passes through you once and stops at solid terrain.
+
+The jetpack boosts the bot over gaps. The blue bar shows its 105-point shield. It absorbs 35% of incoming damage until it shatters, then all damage goes to health. The six red segments each represent 100 HP. Gold lights beneath the bar count down the rounds in a burst. The bar pulses at one-quarter health. While you retreat across gaps, the bot prioritizes catching up. Up close, its chainblade turns red and revs for 0.6 seconds. Dash behind it or parry the sweep with **L**.
+
+At zero HP the bot stops attacking immediately. Its turbines sputter, the core overloads and the armor flies apart. The explosion is harmless. Bolts already in the air keep moving.
+
+[Watch the Corrupt Bot fight and destruction sequence](CoreBreak.mp4).
+
+[Watch a Corrupt Bot chase across the bridge](BotPursuit.mp4).
+
+[Watch the castle entrance and bridge collapse](DarkCastle.mp4) or [see the Mace Lich and Corrupt Bot fights](CastleGuards.mp4).
+
 ## Working on the game
 
 - `world.py` handles terrain generation, movement, collisions, and collectibles. Movement constants are at the top. One terrain block is 16 pixels.
@@ -144,6 +169,7 @@ Victory gives **50 gold** and **Lava Gauntlets** once per run across both routes
 - `enemies.py` controls patrols, dives, and enemy contact.
 - `frost.py` handles ice spitters, yetis, ice shards, and Rimewing. `winter.py` draws the mountain pass, snow, wildlife, and dragon arena.
 - `cinder.py` controls fire skeletons, fire sprites, and their projectiles. `volcano.py` draws Cinder Peaks.
+- `keep.py` controls the castle guards and bridges. `castle.py` draws the towers, islands, shields and falling planks.
 - `combat.py` handles attacks, projectiles, and practice targets.
 - `menus.py` draws the title, inventory and reward banners and handles menu input.
 - `main.py` handles input, sound, particles, and the game loop.

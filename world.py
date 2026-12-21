@@ -6,6 +6,7 @@ from random import Random
 from combat import Combat
 from adventure import STATIONS, SHOPS, Pack, IronKnight, ARENA_WIDTH, GROUND
 from enemies import Enemies
+from keep import CASTLE, BRIDGE, Bridge, SPACING, bridge_number
 from cinder import VOLCANO, FORGE, LavaGolem
 from frost import PASS, SUMMIT, WIPE, IceDragon
 
@@ -59,9 +60,12 @@ class World:
         self.extensions = {}
         self.planned = {1: (96, 1), -1: (112, -1)}
         # A gate on a checkpoint mark replaces the camp on that island.
-        sites = dict.fromkeys(range(CHECKPOINT, FORGE, CHECKPOINT), 'checkpoint')
+        sites = dict.fromkeys(range(CHECKPOINT, CASTLE, CHECKPOINT), 'checkpoint')
         sites.update({750*16: 'tavern', 1000*16: 'portal', PASS: 'pass', SUMMIT: 'summit', VOLCANO: 'caldera', FORGE: 'forge'})
-        self.next_checkpoint = (FORGE // CHECKPOINT + 1) * CHECKPOINT
+        sites.update({CASTLE: 'castle', BRIDGE: 'bridge'})
+        self.bridges = {}
+        self.castle_start = {}
+        self.next_bridge = BRIDGE + SPACING
         for distance, site in sorted(sites.items()):
             self.plan(distance, site)
         self.islands = deque([self.make_island(0, -112)])
@@ -69,7 +73,7 @@ class World:
 
     def plan(self, distance, site):
         # Extend the approach in whole blocks so the landmark sits exactly on its mark.
-        radius = {'summit': 432, 'forge': 224, 'caldera': 192}.get(site, 160)
+        radius = {'summit': 432, 'forge': 224, 'caldera': 192, 'castle': 192, 'bridge': 304}.get(site, 160)
         for side, (edge, n) in self.planned.items():
             while True:
                 width, gap, top = self.shape(n)
@@ -81,7 +85,20 @@ class World:
             extra = (distance - start - radius) // 16 * 16
             self.extensions[n-side] = extra
             half = distance - start - extra
-            if site == 'summit':
+            if site == 'bridge':
+                # The gap belongs to the right bank. The deck is a separate
+                # temporary floor and never doubles as the player's safe island.
+                # Split the height change evenly so either approach is jumpable.
+                top = (self.shape(n-side)[2] + self.shape(n+2*side)[2]) // 2
+                span = 144
+                for k in (0,1):
+                    right_bank = k == (1 if side > 0 else 0)
+                    self.sites[n] = (half-span//2, span if right_bank else gap, top, 'bank')
+                    n += side
+                center = side*distance
+                deck = Island(0, center-span//2, center+span//2, top, self.seed, 'bridge')
+                self.bridges[bridge_number(center)] = Bridge(deck, self.seed + center)
+            elif site == 'summit':
                 # Three walkable terraces on each side share one rock face.
                 for k in range(7):
                     level = min(k, 6-k)
@@ -93,6 +110,8 @@ class World:
             else:
                 self.sites[n] = (half*2, gap, top, site)
                 n += side
+            if site == 'castle':
+                self.castle_start[side] = n
             self.planned[side] = distance + half, n
 
     def shape(self, n):
@@ -105,6 +124,9 @@ class World:
             return 80, 48, -16
         rng = Random(self.seed + n * 7297)
         width = rng.choice((80, 80, 96, 96, 112, 128, 160))
+        side = 1 if n > 0 else -1
+        if side in self.castle_start and side*n >= side*self.castle_start[side]:
+            width += 80
         gap = rng.choice((40, 40, 48, 56, 64, 72))
         top = round(3 * sin(n * .76) + 1.7 * sin(n * .31)) * -8
         return width + self.extensions.get(n, 0), gap, top
@@ -114,10 +136,10 @@ class World:
         return Island(n, x, x + width, y, self.seed + n * 571, self.sites[n][3] if n in self.sites else '')
 
     def update(self, x):
-        # Plan before the approach is visible, including on the return trip.
-        while abs(x) + WIDTH + 1024 >= self.next_checkpoint:
-            self.plan(self.next_checkpoint, 'checkpoint')
-            self.next_checkpoint += CHECKPOINT
+        # Fix both approaches before any of the extended terrain scrolls in.
+        while abs(x) + WIDTH + 1200 >= self.next_bridge:
+            self.plan(self.next_bridge, 'bridge')
+            self.next_bridge += SPACING
         while self.islands[-1].right < x + WIDTH:
             last = self.islands[-1]
             n = last.number + 1
@@ -150,11 +172,12 @@ class Game:
         self.facing = 1
         self.floor = self.safe = next(i for i in self.world.islands if i.number == 0)
         self.spawn_x = 0
+        self.hit_volley = None
         self.buffer = self.grace = self.flash = 0.
         self.time = self.stride = 0.
         self.biome = 'valley'
         self.wipe_target = 'valley'
-        self.hot_pass = False
+        self.wipe_boundary = PASS
         self.wipe = 0.
         self.wipe_direction = 1
         self.hint = 1.
@@ -189,7 +212,8 @@ class Game:
         self.gain = amount
         self.gold_time = 1.28
 
-    def hurt(self):
+    def hurt(self, volley=None):
+        self.hit_volley = volley
         if self.pack.shield:
             self.pack.shield -= 1
             self.notify('SHIELD BLOCK')
@@ -211,8 +235,8 @@ class Game:
         stops = {0: 'START', 750: 'LANTERN INN', 1000: 'VARGOS', 1050: 'MOUNTAIN PASS',
                  1600: 'FROSTFALL RIDGE', SUMMIT // 16 - 25: 'LICH ASCENT', SUMMIT // 16: 'RIMEWING',
                  VOLCANO // 16: 'DARK LICH' if self.pack.dragon and not self.pack.dark_lich else 'CINDER PEAKS',
-                 FORGE // 16: 'LAVA GOLEM'}
-        # Always keep the nine landmark keys in the same order.
+                 FORGE // 16: 'LAVA GOLEM', CASTLE // 16: 'DARK CASTLE'}
+        # Always keep the ten landmark keys in the same order.
         for metres in sorted({abs(x)//16 for x in self.checkpoints}):
             stops.setdefault(metres, 'CHECKPOINT')
         return list(stops.items())
@@ -235,10 +259,13 @@ class Game:
         if self.room:
             self.change_room('')
         mark = metres * 16 * side
+        if abs(mark) >= BRIDGE and (abs(mark)-BRIDGE) % SPACING == 0:
+            # Always arrive on solid stone, even after the collapse.
+            mark -= 112 * side
         self.world.update(mark)
         target = next(i for i in self.world.islands if i.left <= mark < i.right)
-        # Arrive on the valley side of the pass so walking forward plays the reveal.
-        self.x = mark - 80*side if metres == PASS//16 else mark
+        # Approach the two cinematic entrances from the previous biome.
+        self.x = mark - 80*side if abs(mark) in (PASS, CASTLE) else mark
         self.floor = self.safe = target
         self.camera_x, self.camera_y = self.x, target.top
         self.biome = self.biome_at(abs(self.x))
@@ -250,6 +277,7 @@ class Game:
         self.facing = side
         self.flash = 1
         self.enemies.active.clear()
+        self.enemies.wrecks.clear()
         self.enemies.shards.clear()
         self.enemies.update(self, 0)
         self.combat.update_targets(self)
@@ -276,6 +304,8 @@ class Game:
 
     @staticmethod
     def biome_at(distance):
+        if distance >= CASTLE:
+            return 'castle'
         if distance >= VOLCANO:
             return 'volcano'
         return 'snow' if distance > PASS else 'valley'
@@ -290,16 +320,17 @@ class Game:
                 self.biome = self.wipe_target
             if not self.wipe:
                 self.notify({'valley':'SKYROOT VALLEY', 'snow':'FROSTFALL RIDGE',
-                             'volcano':'CINDER PEAKS'}[self.biome])
+                             'volcano':'CINDER PEAKS', 'castle':'DARK CASTLE'}[self.biome])
             return
         target = self.biome_at(distance)
         if target == self.biome:
             return
-        boundary = VOLCANO if 'volcano' in (target,self.biome) else PASS
+        pair = (target, self.biome)
+        boundary = CASTLE if 'castle' in pair else VOLCANO if 'volcano' in pair else PASS
         if abs(distance-boundary)>250:
             self.biome = target
         elif abs(distance-boundary)>1:
-            self.hot_pass = boundary == VOLCANO
+            self.wipe_boundary = boundary
             self.wipe_target = target
             self.wipe = WIPE
             self.wipe_direction = (1 if self.x>0 else -1)*(1 if distance>boundary else -1)
@@ -497,6 +528,10 @@ class Game:
                     self.collected.add(island.number)
                     self.earn(1)
                     events.append('star')
+        if not self.room:
+            bridge = self.world.bridges.get(bridge_number(self.x))
+            if bridge:
+                bridge.step(self, old_y, DT, events)
         if self.floor:
             self.double_used = self.air_used = self.bouncing = False
         if self.dashing:
@@ -525,7 +560,7 @@ class Game:
                     events.append(self.boss.phase)
         else:
             self.update_forge()
-            self.enemies.update(self, DT)
+            events.extend(self.enemies.update(self, DT))
             if self.boss:
                 self.boss.step(self, DT, events)
         events.extend(self.combat.step(self, DT, firing, aim_y, direction))
@@ -569,16 +604,17 @@ class Game:
             return events
         if self.enemies.resolve(self, phased):
             events.append('hurt')
-        if not self.hp and self.checkpoint:
+        if not self.hp and (self.checkpoint or self.biome == 'castle'):
             self.hp = self.pack.max_hp
             self.teleport(abs(self.checkpoint)//16, 1 if self.checkpoint > 0 else -1)
             self.flash = 2
-            self.notify(f'CHECKPOINT   {abs(self.checkpoint)//16}m')
+            self.notify(f'CHECKPOINT   {abs(self.checkpoint)//16}m' if self.checkpoint else 'BACK AT START')
             return events + ['return']
         if self.y > self.camera_y + 138 or not self.hp:
             self.x, self.y = self.spawn_x, self.safe.top
             self.floor = self.safe
             self.vx = self.vy = self.buffer = 0
+            self.hit_volley = None
             self.flash = 2 if not self.hp else 1
             if not self.hp:
                 self.hp = self.pack.max_hp

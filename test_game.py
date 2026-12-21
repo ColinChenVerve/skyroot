@@ -18,8 +18,8 @@ class GameTests(unittest.TestCase):
         for direction in [-1, 1]:
             game = Game(789)
             # Exercise terrain reachability independently of contact damage.
-            game.flash = 1000
-            for _ in range(85000):
+            game.flash = 2000
+            for _ in range(130000):
                 if game.floor:
                     edge = game.floor.right if direction > 0 else game.floor.left
                     if direction * (edge - game.x) <= 16:

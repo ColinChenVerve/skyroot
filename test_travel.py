@@ -6,7 +6,7 @@ from world import Game, World, CHECKPOINT
 
 
 class TravelTests(unittest.TestCase):
-    def test_checkpoints_continue_after_gate(self):
+    def test_checkpoints_stop_at_castle(self):
         for seed in range(3):
             world = World(seed)
             for k in (*range(1, 17), 10, 5, 2):
@@ -14,7 +14,8 @@ class TravelTests(unittest.TestCase):
                     mark = k * CHECKPOINT * side
                     world.update(mark)
                     site = next(i for i in world.islands if i.center == mark)
-                    self.assertEqual(site.site, {5:'portal', 10:'summit'}.get(k, 'checkpoint'))
+                    self.assertEqual(site.site, {5:'portal', 10:'summit', 16:'castle'}.get(k, 'checkpoint'))
+                    self.assertEqual(site.is_checkpoint, k<16)
 
     def test_200m_camps_replace_old_marks_and_keep_shortcuts(self):
         self.assertEqual(CHECKPOINT, 200 * 16)
