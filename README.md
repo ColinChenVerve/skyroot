@@ -20,6 +20,10 @@ Choose **Start**, **Difficulty** or **Inventory** with the mouse or W/S and Ente
 
 Open **Inventory** with **Tab** or **B** during play. Combat pauses while you choose gear. Click an unlocked item or select it with W/S and press Enter to equip or remove it. You can equip the hammer, helmet and gauntlets together. The gold banner after a boss victory shows the new item. Press Tab during the banner to open inventory with it selected.
 
+Music follows exploration, snow, the inn, boss fights, and the castle/volcano. Ambient birds, wind, fire, and cave sounds change with the location. Press **M** anywhere, including menus, to mute or restore all music, ambience, and effects. Pausing or opening an overlay lowers the background volume. The game still works without an audio device.
+
+Imported audio is stored locally in `assets/audio`; playback needs no network or Unity installation. `assets/audio/SOURCES.json` records each source asset and its conversion settings. Menu actions, purchases, equipment changes, healing, travel, checkpoints, and boss victories now have dedicated cues, with hammer, parry, ice, lava, and collapsing-bridge accents.
+
 | Key | Action |
 | --- | --- |
 | A / D or left / right | Move |

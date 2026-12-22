@@ -1,0 +1,140 @@
+[
+  {
+    "file": "music_valley.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Asset Packs/Free Fantasy Adventure Music Pack/An_Adventurous_Tale.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-20, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "music_inn.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Asset Packs/Free Fantasy Adventure Music Pack/Bards_Solo__1_Min_Harp.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-20, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "music_boss.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Asset Packs/Free Fantasy Adventure Music Pack/Time_for_Battle__30s_Loop.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-20, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "music_castle.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Asset Packs/Free Fantasy Adventure Music Pack/Gathering_of_the_Dark_Hordes__1_Min_Loop.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-20, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "music_snow.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/AS_Music_For_Puzzle_Games_FREE/Magical Puzzle Orchestral.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-20, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "ambient_valley.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Asset Packs/Nature - Essentials/Ambiance_Forest_Birds_Loop_Stereo.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-25, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "ambient_snow.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Asset Packs/Nature - Essentials/Ambiance_Wind_Calm_Loop_Stereo.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-25, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "ambient_volcano.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Asset Packs/Nature - Essentials/Ambiance_Fire_Big_Loop_Mono.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-25, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "ambient_castle.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Asset Packs/Nature - Essentials/Ambiance_Cave_Dark_Loop_Stereo.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-25, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "ambient_inn.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Asset Packs/Nature - Essentials/Ambiance_Firecamp_Small_Loop_Mono.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-25, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "confirm.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Game/Sound/RPG_Menu_Confirm_01.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-18, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "navigate.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Game/Sound/BUTTON_05.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-18, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "close.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/GUIPackCartoon/Demo/Sounds/Close.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-18, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "purchase.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/GUIPackCartoon/Demo/Sounds/Coins.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-18, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "teleport.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Game/Sound/teleport-14639.mp3",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-18, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "checkpoint.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Asset Packs/Shapeforms Audio Free Sound Effects/Arcane Activations Preview/AUDIO/Arcane Beacon.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-18, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "heal.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Asset Packs/A.M.P. DEMO/AMP_Buff_01.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-18, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "victory.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Game/Sound/sfx-victory6.mp3",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-18, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "hammer.ogg",
+    "source": "BalloonBird/Assets/Game/Sound/whoosh-blow-hammer.mp3",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-18, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "counter.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Epic Toon FX/Sound/etfx_impact_metal01.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-18, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "ice.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Epic Toon FX/Sound/etfx_shoot_frost.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-18, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "lava.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Epic Toon FX/Sound/etfx_explosion_lava.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-18, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  },
+  {
+    "file": "bridge.ogg",
+    "source": "Eliduck Island 20220424 Final/Assets/Asset Packs/Shapeforms Audio Free Sound Effects/Arcane Activations Preview/AUDIO/Rotate Stone 03.wav",
+    "processing": "44.1 kHz stereo Vorbis; loudnorm I=-18, TP=-2, LRA=11",
+    "attribution": "Source project asset; original author/license not established by this import."
+  }
+]

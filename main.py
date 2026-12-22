@@ -17,6 +17,7 @@ import volcano
 import castle
 from adventure import ARENA_WIDTH, ARENA_HEIGHT
 from world import Game, WIDTH, HEIGHT, DT
+from audio import Audio
 
 JUMP_KEYS = (pg.K_SPACE,)
 MOVE_KEYS = {pg.K_a: -1, pg.K_LEFT: -1, pg.K_d: 1, pg.K_RIGHT: 1}
@@ -25,17 +26,18 @@ MOVE_KEYS = {pg.K_a: -1, pg.K_LEFT: -1, pg.K_d: 1, pg.K_RIGHT: 1}
 def sounds():
     """Short synthesized cues. Allow play without an audio device."""
     try:
-        pg.mixer.init(frequency=22050, size=-16, channels=1, buffer=512, allowedchanges=0)
+        pg.mixer.init(frequency=44100, size=-16, channels=2, buffer=512, allowedchanges=0)
     except pg.error:
         return {}
 
     def tone(start, end, length):
         samples = array('h')
-        for i in range(round(22050 * length)):
-            t = i / 22050
+        for i in range(round(44100 * length)):
+            t = i / 44100
             phase = tau * t * (start + (end - start) * t / (2 * length))
             envelope = min(1, t * 240) * (1 - t / length) ** 2
-            samples.append(round(4900 * sin(phase) * envelope))
+            sample = round(4900 * sin(phase) * envelope)
+            samples.extend((sample, sample))
         return pg.mixer.Sound(buffer=samples)
 
     return {'laser_charge': tone(360, 1850, .74), 'laser': tone(1220, 62, .39),
@@ -69,8 +71,8 @@ def main():
     field = screen = pg.Surface((WIDTH, HEIGHT))
     arena = pg.Surface((ARENA_WIDTH, ARENA_HEIGHT))
     sky = Sky()
-    audio = sounds()
-    audible = bool(audio)
+    audio = Audio(sounds())
+    audible = audio.enabled
     clock = pg.time.Clock()
     game = new_game()
     menus = Menus()
@@ -86,10 +88,14 @@ def main():
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_q and event.mod & pg.KMOD_GUI:
                 return
-            if menus.handle(event, game, frame):
-                continue
             if event.type == pg.WINDOWFOCUSLOST:
                 paused = True
+            if event.type == pg.KEYDOWN and event.key == pg.K_m and not getattr(event, 'repeat', False):
+                audible = audio.enabled and not audible
+                audio.mute(not audible)
+                continue
+            if menus.handle(event, game, frame):
+                continue
             if ((event.type == pg.KEYUP and event.key == pg.K_j) or
                     (event.type == pg.MOUSEBUTTONUP and event.button == 3)):
                 game.combat.release_blade()
@@ -121,9 +127,11 @@ def main():
                             continue
                         if event.key == pg.K_t:
                             game.menu = ''
+                            game.audio_events.append('close')
                             continue
                     if event.key == pg.K_ESCAPE:
                         game.menu = ''
+                        game.audio_events.append('close')
                         game.notice_time = 0
                     elif event.key == pg.K_t:
                         game.dialogue += 1
@@ -137,8 +145,6 @@ def main():
                     continue
                 if event.key in (pg.K_ESCAPE, pg.K_p):
                     paused = not paused
-                elif event.key == pg.K_m and audio:
-                    audible = not audible
                 elif paused and event.key == pg.K_n:
                     menus.title = True
                     menus.row = 0
@@ -183,8 +189,7 @@ def main():
         while elapsed >= DT:
             elapsed -= DT
             for effect in game.step(direction, jumping, firing, aim_y):
-                if audible:
-                    audio[effect].play()
+                audio.play(effect, game)
                 if effect in ('jump', 'land', 'star', 'dash'):
                     sparkle = effect == 'star'
                     for _ in range(10 if sparkle else 5):
@@ -198,6 +203,9 @@ def main():
                 item[3] += 211 * DT
                 item[4] -= DT
             particles = [p for p in particles if p[4] > 0]
+        while game.audio_events:
+            audio.play(game.audio_events.popleft(), game)
+        audio.update(game, menus.title, paused or menus.bag or bool(game.menu))
         screen = arena if game.room and game.boss else field
         t = pg.time.get_ticks() / 1000
         if menus.title:
@@ -223,7 +231,8 @@ def main():
                 screen = field
             draw_bag(screen, game, menus.item, t)
         window.fill('#152135')
-        pg.transform.scale(screen, frame.size, window.subsurface(frame))
+        if frame.width > 0 and frame.height > 0:
+            pg.transform.scale(screen, frame.size, window.subsurface(frame))
         pg.display.flip()
 
 

@@ -55,6 +55,7 @@ class Pack:
         return (3, 5, 8, 12)[self.weapon] + (4 if self.gauntlets else 0)
 
     def toggle(self, game, item):
+        before = self.hammer, self.gauntlets, self.helmet
         if item == HAMMER and self.victory:
             self.hammer = not self.hammer
         elif item == GAUNTLETS and self.golem:
@@ -67,6 +68,8 @@ class Pack:
             else:
                 game.hp += self.reserve
             self.helmet = not self.helmet
+        if before != (self.hammer, self.gauntlets, self.helmet):
+            game.audio_events.append('equip')
 
     def quests(self, game):
         return [('GATHER STARS', len(game.collected), 20, 12),

@@ -159,6 +159,16 @@ class Menus:
         self.row = self.item = 0
 
     def handle(self, event, game, frame):
+        before = (self.title, self.bag, self.row, self.item, game.difficulty)
+        handled = self._handle(event, game, frame)
+        after = (self.title, self.bag, self.row, self.item, game.difficulty)
+        if before[:2] != after[:2]:
+            game.audio_events.append('close' if before[1] and not self.bag else 'confirm')
+        elif before[2:] != after[2:]:
+            game.audio_events.append('navigate')
+        return handled
+
+    def _handle(self, event, game, frame):
         """Consume input on the title and inventory before it reaches combat."""
         key = event.key if event.type == pg.KEYDOWN else None
         if key in BAG_KEYS and not game.menu:
@@ -181,6 +191,8 @@ class Menus:
         if key in (pg.K_w, pg.K_UP, pg.K_s, pg.K_DOWN):
             row = (row + (-1 if key in (pg.K_w, pg.K_UP) else 1)) % len(rows)
         elif event.type in (pg.MOUSEBUTTONDOWN, pg.MOUSEMOTION):
+            if frame.width <= 0 or frame.height <= 0:
+                return True
             x = (event.pos[0]-frame.left)*WIDTH // frame.width
             y = (event.pos[1]-frame.top)*HEIGHT // frame.height
             activate = event.type == pg.MOUSEBUTTONDOWN and event.button == 1

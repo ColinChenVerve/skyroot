@@ -49,6 +49,7 @@ class Spitter:
         if self.timer<=0:
             ux,uy=self.aim
             g.enemies.shards.append(Shard(self.x+ux*12,self.y+uy*12,ux*132,uy*132))
+            g.audio_events.append('ice')
             self.timer=1.86
 
 
@@ -257,6 +258,7 @@ class IceDragon:
                 vx=self.facing*(208 if fast else 168)
                 vy=32+48*cos(pi*f)
                 self.shards.append(Shard(self.x+80*self.facing,self.y-4,vx,vy))
+                g.audio_events.append('ice')
             if f==1:
                 self.begin('climb',.75)
         elif self.phase=='climb':
@@ -266,6 +268,7 @@ class IceDragon:
                 self.begin('hail',.72 if fast else 1.)
         elif self.phase=='hail':
             if f==1:
+                g.audio_events.append('ice')
                 for i in range(-2 if fast else -1,3 if fast else 2):
                     self.shards.append(Shard(self.mark+55*i,0,0,302))
                 self.begin('windup',.76)

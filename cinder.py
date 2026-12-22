@@ -160,11 +160,13 @@ class LavaGolem:
         elif self.phase == 'lift':
             self.begin('swing', .18)
         elif self.phase == 'swing':
+            g.audio_events.append('lava')
             self.begin('impact', .19)
             speed = 228 if self.hot else 178
             self.waves = [(self.x+d*47, d*speed) for d in (-1,1)]
             events.append('quake')
         elif self.phase == 'mark':
+            g.audio_events.append('lava')
             self.begin('erupt', .40)
             events.append('quake')
         elif self.phase in ('erupt','impact'):

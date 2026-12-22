@@ -33,6 +33,7 @@ class Bridge:
             self.state, self.age = 'broken', 0.
             if abs(g.x-deck.center)<320:
                 events.append('quake')
+                g.audio_events.append('bridge')
         if self.state == 'broken':
             return
         if not deck.left <= g.x < deck.right:

@@ -203,6 +203,7 @@ class Game:
         self.dash_cooldown = 0.
         self.double_used = self.air_used = self.bouncing = False
         self.trail = deque()
+        self.audio_events = deque(maxlen=32)
 
     def notify(self, text):
         self.notice, self.notice_time = text, 1.65
@@ -230,6 +231,7 @@ class Game:
             self.pack.potions -= 1
             self.hp = min(self.pack.max_hp, self.hp + 2)
             self.notify('HEALED')
+            self.audio_events.append('heal')
 
     def destinations(self):
         stops = {0: 'START', 750: 'LANTERN INN', 1000: 'VARGOS', 1050: 'MOUNTAIN PASS',
@@ -243,6 +245,7 @@ class Game:
 
     def open_travel(self):
         self.menu = 'TELEPORT'
+        self.audio_events.append('confirm')
         origin = self.outside[1].center if self.room else self.x
         self.travel_side = -1 if origin < 0 else 1
         self.selection = 0
@@ -254,6 +257,7 @@ class Game:
             self.checkpoints.add(island.center)
             self.hp = self.pack.max_hp
             self.notify(f'CHECKPOINT   {abs(island.center)//16}m')
+            self.audio_events.append('checkpoint')
 
     def teleport(self, metres, side):
         if self.room:
@@ -282,6 +286,7 @@ class Game:
         self.enemies.update(self, 0)
         self.combat.update_targets(self)
         self.save_checkpoint(target)
+        self.audio_events.append('teleport')
         if target.is_checkpoint:
             self.hp = self.pack.max_hp
         elif target.site == 'caldera':
@@ -347,7 +352,10 @@ class Game:
         if self.menu == 'TELEPORT':
             self.teleport(self.destinations()[self.selection][0], self.travel_side)
         elif self.menu:
+            gold = self.pack.gold
             self.notify(self.pack.trade(self, self.menu, self.selection))
+            if self.pack.gold != gold:
+                self.audio_events.append('purchase')
         elif place == 'EXIT':
             self.change_room('')
         elif place=='SUMMIT':
@@ -362,9 +370,11 @@ class Game:
                 self.change_room('tavern' if place == 'TAVERN' else 'arena')
         elif self.room == 'tavern' and place:
             self.menu, self.selection, self.notice_time = place, 0, 0
+            self.audio_events.append('confirm')
             self.dialogue = 0
 
     def select(self, direction):
+        self.audio_events.append('navigate')
         if self.menu == 'TELEPORT':
             self.selection = (self.selection + direction) % len(self.destinations())
             return
@@ -567,6 +577,7 @@ class Game:
         if self.boss and not self.room:
             if not self.boss.hp and not self.pack.golem:
                 self.pack.golem = True
+                self.audio_events.append('victory')
                 self.earn(self.boss.reward)
                 self.notice_time = 0
                 events.extend(('quake','star'))
@@ -581,6 +592,7 @@ class Game:
                 self.combat.stop_super()
                 dragon = self.room == 'summit'
                 if not (self.pack.dragon if dragon else self.pack.victory):
+                    self.audio_events.append('victory')
                     self.earn(self.boss.reward)
                     if dragon:
                         self.pack.dragon = True
